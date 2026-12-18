@@ -1,0 +1,381 @@
+package io.github.a092devs.morphe2nexfusion.converter
+
+import io.github.a092devs.morphe2nexfusion.model.MorphePatch
+import io.github.a092devs.morphe2nexfusion.model.NexFusionPatch
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.time.Duration
+
+/**
+ * Universal multi-provider AI porter with fast timeouts and automatic fallback across:
+ * 1. Any OpenAI-compatible endpoint (OPENAI_API_KEY / OPENAI_API_KEYS + optional OPENAI_BASE_URL + OPENAI_MODEL)
+ * 2. Optional provider fallbacks: NVIDIA NIM, OpenCode Zen, Cloudflare Workers AI
+ */
+class AiPorter {
+
+    private data class EndpointTarget(
+        val provider: String,
+        val model: String,
+        val url: String,
+        val apiKey: String,
+    )
+
+    private val openAiKeys: List<String> = collectKeys("OPENAI_API_KEYS", "OPENAI_API_KEY")
+    private val openAiBaseUrl: String = System.getenv("OPENAI_BASE_URL")?.trim().orEmpty()
+    private val openAiModels: List<String> = collectKeys("OPENAI_MODELS", "OPENAI_MODEL")
+        .ifEmpty { listOf("gpt-4o", "gpt-4o-mini") }
+
+    private val nimKeys: List<String> = collectKeys("NVIDIA_NIM_API_KEYS", "NVIDIA_NIM_API_KEY")
+    private val cfTokens: List<String> = collectKeys("CLOUDFLARE_API_TOKENS", "CLOUDFLARE_API_TOKEN")
+    private val cfAccountId: String = System.getenv("CLOUDFLARE_ACCOUNT_ID")?.trim().orEmpty()
+    private val openCodeKeys: List<String> = collectKeys("OPENCODE_API_KEYS", "OPENCODE_API_KEY")
+
+    private val targets: List<EndpointTarget> = buildList {
+        if (openAiKeys.isNotEmpty()) {
+            val base = openAiBaseUrl.ifEmpty { "https://api.openai.com/v1" }.trimEnd('/')
+            val url = if (base.endsWith("/chat/completions")) base else "$base/chat/completions"
+            for (model in openAiModels) {
+                for (key in openAiKeys) {
+                    add(EndpointTarget("OpenAI", model, url, key))
+                }
+            }
+        }
+        val nimModels = buildList {
+            System.getenv("NVIDIA_NIM_MODEL")?.trim()?.takeIf { it.isNotEmpty() }?.let { add(it) }
+            addAll(
+                listOf(
+                    "nvidia/nemotron-3-ultra-550b-a55b",
+                    "qwen/qwen4-35b-a3b",
+                    "minimaxai/minimax-m3.1-flash",
+                ).filter { !contains(it) }
+            )
+        }
+        for (model in nimModels) {
+            for (key in nimKeys) {
+                add(EndpointTarget("NIM", model, "https://integrate.api.nvidia.com/v1/chat/completions", key))
+            }
+        }
+
+        val ocModels = listOf(
+            "deepseek-v4.1-flash-free",
+            "mimo-v2.6-flash-free",
+            "big-pickle",
+        )
+        for (model in ocModels) {
+            for (key in openCodeKeys) {
+                add(EndpointTarget("OpenCode", model, "https://opencode.ai/zen/v1/chat/completions", key))
+            }
+        }
+
+        if (cfAccountId.isNotEmpty()) {
+            val cfModels = listOf(
+                "@cf/openai/gpt-oss-120b",
+                "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+                "@cf/qwen/qwen2.5-coder-32b-instruct",
+            )
+            val cfUrl = "https://api.cloudflare.com/client/v4/accounts/$cfAccountId/ai/v1/chat/completions"
+            for (model in cfModels) {
+                for (token in cfTokens) {
+                    add(EndpointTarget("Cloudflare", model, cfUrl, token))
+                }
+            }
+        }
+    }
+
+    private val disabledTargets = HashSet<String>()
+    private val timeoutCounts = HashMap<String, Int>()
+    private var stickyTargetIndex = 0
+
+    private val client: HttpClient = HttpClient.newBuilder()
+        .connectTimeout(Duration.ofSeconds(12))
+        .build()
+
+    val isEnabled: Boolean get() = targets.isNotEmpty()
+
+    private fun collectKeys(multiEnv: String, singleEnv: String): List<String> = buildList {
+        System.getenv(multiEnv)
+            ?.split(",")
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.let { addAll(it) }
+        System.getenv(singleEnv)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() && !contains(it) }
+            ?.let { add(it) }
+    }
+
+    fun portPatch(morphe: MorphePatch, baseStub: NexFusionPatch): NexFusionPatch? {
+        if (!isEnabled) return null
+
+        val fpSummary = if (morphe.fingerprints.isEmpty()) "None" else morphe.fingerprints.joinToString("\n") { fp ->
+            "- ${fp.name}: method=${fp.methodName}, returnType=${fp.returnType}, strings=${fp.strings}"
+        }
+        val extContext = if (morphe.extensionSources.isEmpty()) "" else {
+            "\n\nRelated Morphe extension code:\n" + morphe.extensionSources.joinToString("\n\n")
+        }
+
+        val prompt = """
+Convert the following Morphe build-time patch into a compilable NexFusion runtime patch Kotlin file.
+
+Target app: ${morphe.packageName}
+Symbol name (MUST be exact): `val ${baseStub.name} = patch(...)`
+Patch name: "${morphe.name}"
+Patch description: "${morphe.description}"
+Default enabled (`use`): ${morphe.isEnabledByDefault}
+
+Parsed fingerprints:
+$fpSummary
+
+Available NexFusion runtime APIs (ONLY use these + standard Android/Java/Kotlin SDK + DexKit):
+- `import io.github.a092devs.nexfusion.patch`
+- `import io.github.a092devs.nexfusion.PatcherLog`
+- `import io.github.a092devs.nexfusion.hookMethod`
+- `import io.github.a092devs.nexfusion.compat.XC_MethodHook`
+- `import io.github.a092devs.nexfusion.compat.XposedBridge`
+- `import io.github.a092devs.nexfusion.compat.XposedHelpers`
+- `import io.github.a092devs.nexfusion.morphe.findMethodDirect`
+- `import io.github.a092devs.nexfusion.morphe.findMethodListDirect`
+- `import org.luckypray.dexkit.query.enums.StringMatchType`
+
+EXACT required structure (note `patch` has parameters `name`, `description`, `use` and a zero-arg lambda `{ ... }` where `classLoader` and `appContext` are implicit receiver properties; inside `before { ... }` and `after { ... }`, the parameter is `it: XC_MethodHook.MethodHookParam`, so you MUST write `it.result`, `it.args`, `it.thisObject` — NEVER bare `result`, `args`, or `thisObject`):
+```kotlin
+import io.github.a092devs.nexfusion.PatcherLog
+import io.github.a092devs.nexfusion.hookMethod
+import io.github.a092devs.nexfusion.morphe.findMethodDirect
+import io.github.a092devs.nexfusion.patch
+import org.luckypray.dexkit.query.enums.StringMatchType
+
+private val exampleMethod = findMethodDirect {
+    findMethod {
+        matcher { usingStrings(listOf("example"), StringMatchType.Contains) }
+    }.first()
+}
+
+val ${baseStub.name} = patch(
+    name = "${morphe.name}",
+    description = "${morphe.description}",
+    use = ${morphe.isEnabledByDefault},
+) {
+    runCatching {
+        ::exampleMethod.hookMethod {
+            before { it.result = null }
+        }
+    }.onFailure { PatcherLog.info(it) { "${morphe.name} hook skipped" } }
+}
+```
+Important rules:
+- There is NO `findClassDirect`! To look up a class by name, use `XposedHelpers.findClassIfExists("com.example.Foo", classLoader)`.
+- Inside `findMethodDirect { findMethod { matcher { ... } }.first() }`, `matcher` supports `name = "..."`, `returnType = "void" / "boolean" / "int"`, `paramCount = N`, `declaredClass = "..."`, `usingStrings(listOf("..."), StringMatchType.Contains)`.
+- Wrap hooks in `runCatching { ... }.onFailure { PatcherLog.info(it) { "..." } }`.
+- If you use `Intent`, `File`, `Context`, etc., import them (`android.content.Intent`, `java.io.File`, `android.content.Context`).
+- NEVER import `app.morphe.*`, `com.android.tools.smali.*`, or `de.robv.android.xposed.*`.
+- NEVER declare a `package` line in your output. Return ONLY valid Kotlin code inside a single ```kotlin code block.
+
+Morphe patch source:
+```kotlin
+${morphe.sourceCode}
+```$extContext
+""".trimIndent()
+
+        val response = callWithFallback(prompt, "port '${morphe.name}'") ?: return null
+        return parseKotlinResponse(response, baseStub)
+    }
+
+    fun fixCompileError(patch: NexFusionPatch, compilerErrors: String): NexFusionPatch? {
+        if (!isEnabled) return null
+        val fullCode = buildString {
+            patch.imports.forEach { appendLine(if (it.startsWith("import ")) it else "import $it") }
+            appendLine()
+            append(patch.hookCode)
+        }
+        val prompt = """
+Fix the Kotlin compilation errors in this NexFusion patch file.
+Keep `val ${patch.name} = patch(...)` and do NOT declare a `package` line.
+Rules:
+- Inside `before { ... }` / `after { ... }`, the lambda parameter is `it: XC_MethodHook.MethodHookParam` — use `it.result`, `it.args`, `it.thisObject` (NEVER bare `result`, `args`, `thisObject`).
+- There is NO `findClassDirect`; use `XposedHelpers.findClassIfExists("...", classLoader)` instead.
+- Use only `io.github.a092devs.nexfusion.*`, `org.luckypray.dexkit.*`, and standard Android/Java/Kotlin APIs (import `android.content.Intent`, `android.content.Context`, `java.io.File`, etc. if used).
+Return ONLY the corrected Kotlin code inside a single ```kotlin block.
+
+Compiler errors:
+$compilerErrors
+
+Current code:
+```kotlin
+$fullCode
+```
+""".trimIndent()
+
+        val response = callWithFallback(prompt, "self-heal '${patch.name}'") ?: return null
+        return parseKotlinResponse(response, patch)
+    }
+
+    private fun parseKotlinResponse(raw: String, template: NexFusionPatch): NexFusionPatch? {
+        val code = extractCodeBlock(raw).trim()
+        if (!code.contains("val ${template.name}") || !code.contains("patch(")) return null
+        if (code.contains("app.morphe.") || code.contains("com.android.tools.smali.") || code.contains("de.robv.android.xposed.")) {
+            return null
+        }
+
+        val lines = code.lines()
+        val imports = mutableListOf<String>()
+        val bodyLines = mutableListOf<String>()
+        for (line in lines) {
+            val trimmed = line.trim()
+            if (trimmed.startsWith("package ")) continue
+            if (trimmed.startsWith("import ")) {
+                imports.add(trimmed.removePrefix("import ").trim())
+            } else {
+                bodyLines.add(line)
+            }
+        }
+        val hookCode = bodyLines.joinToString("\n").trim()
+        if (hookCode.isEmpty()) return null
+
+        return template.copy(
+            imports = imports.distinct().sorted(),
+            hookCode = hookCode,
+            hasRuntimeHook = true,
+            aiPorted = true,
+        )
+    }
+
+    private fun extractCodeBlock(text: String): String {
+        val start = text.indexOf("```kotlin")
+        if (start >= 0) {
+            val afterStart = start + "```kotlin".length
+            val end = text.indexOf("```", afterStart)
+            if (end > afterStart) return text.substring(afterStart, end)
+        }
+        val genericStart = text.indexOf("```")
+        if (genericStart >= 0) {
+            val afterStart = genericStart + 3
+            val end = text.indexOf("```", afterStart)
+            if (end > afterStart) return text.substring(afterStart, end)
+        }
+        return text
+    }
+
+    private fun callWithFallback(prompt: String, actionLabel: String): String? {
+        if (targets.isEmpty()) return null
+        val sys = "You are an expert Android Xposed and DexKit Kotlin engineer. Output only clean, compilable Kotlin code."
+        val n = targets.size
+        for (offset in 0 until n) {
+            val idx = (stickyTargetIndex + offset) % n
+            val target = targets[idx]
+            val targetId = "${target.provider}:${target.model}"
+            if (targetId in disabledTargets) continue
+
+            val body = """
+                {
+                  "model": "${jsonEscape(target.model)}",
+                  "messages": [
+                    {"role": "system", "content": "${jsonEscape(sys)}"},
+                    {"role": "user", "content": "${jsonEscape(prompt)}"}
+                  ],
+                  "temperature": 0.15,
+                  "max_tokens": 4096
+                }
+            """.trimIndent()
+
+            val timeoutSec = 40L
+            val req = HttpRequest.newBuilder()
+                .uri(URI.create(target.url))
+                .timeout(Duration.ofSeconds(timeoutSec))
+                .header("Authorization", "Bearer ${target.apiKey}")
+                .header("Content-Type", "application/json")
+                .header("User-Agent", "morphe-to-nexfusion/1.0")
+                .POST(HttpRequest.BodyPublishers.ofString(body))
+                .build()
+
+            val res = runCatching { client.send(req, HttpResponse.BodyHandlers.ofString()) }
+                .onFailure { err ->
+                    val count = (timeoutCounts[targetId] ?: 0) + 1
+                    timeoutCounts[targetId] = count
+                    System.err.println("  [$targetId] ${err.javaClass.simpleName}: ${err.message}, trying fallback...")
+                    if (count >= 2) {
+                        disabledTargets.add(targetId)
+                    }
+                }
+                .getOrNull() ?: continue
+
+            if (res.statusCode() in 200..299) {
+                val content = extractJsonContent(res.body())
+                if (!content.isNullOrBlank()) {
+                    stickyTargetIndex = idx
+                    println("  [$targetId] $actionLabel succeeded")
+                    return content
+                }
+                System.err.println("  [$targetId] $actionLabel returned empty content, trying fallback...")
+            } else {
+                System.err.println("  [$targetId] $actionLabel HTTP ${res.statusCode()}, trying fallback...")
+                if (res.statusCode() in setOf(401, 402, 403, 404, 410)) {
+                    disabledTargets.add(targetId)
+                }
+            }
+        }
+        return null
+    }
+
+    private fun jsonEscape(s: String): String {
+        val sb = StringBuilder(s.length + 16)
+        for (ch in s) {
+            when (ch) {
+                '\\' -> sb.append("\\\\")
+                '"' -> sb.append("\\\"")
+                '\n' -> sb.append("\\n")
+                '\r' -> sb.append("\\r")
+                '\t' -> sb.append("\\t")
+                else -> if (ch.code < 0x20) sb.append(String.format("\\u%04x", ch.code)) else sb.append(ch)
+            }
+        }
+        return sb.toString()
+    }
+
+    private fun extractJsonContent(json: String): String? {
+        val key = "\"content\":"
+        var searchFrom = 0
+        while (true) {
+            val idx = json.indexOf(key, searchFrom)
+            if (idx < 0) return null
+            var i = idx + key.length
+            while (i < json.length && json[i].isWhitespace()) i++
+            if (i >= json.length) return null
+            if (json[i] != '"') {
+                searchFrom = i
+                continue
+            }
+            i++
+            val sb = StringBuilder()
+            while (i < json.length) {
+                val ch = json[i]
+                if (ch == '\\' && i + 1 < json.length) {
+                    when (val esc = json[i + 1]) {
+                        'n' -> sb.append('\n')
+                        'r' -> sb.append('\r')
+                        't' -> sb.append('\t')
+                        '"' -> sb.append('"')
+                        '\\' -> sb.append('\\')
+                        '/' -> sb.append('/')
+                        'u' -> if (i + 5 < json.length) {
+                            val hex = json.substring(i + 2, i + 6)
+                            hex.toIntOrNull(16)?.let { sb.append(it.toChar()) }
+                            i += 4
+                        }
+                        else -> sb.append(esc)
+                    }
+                    i += 2
+                    continue
+                }
+                if (ch == '"') break
+                sb.append(ch)
+                i++
+            }
+            val res = sb.toString()
+            if (res.isNotBlank()) return res
+            searchFrom = i + 1
+        }
+    }
+}

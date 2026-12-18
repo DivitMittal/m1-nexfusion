@@ -1,0 +1,32 @@
+# Gradle
+.gradle/
+build/
+*/build/
+*/.gradle/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Output
+*.nxb
+*.apk
+bundle-output/
+release/
+
+# Local config
+local.properties
+*.local.properties
+
+# Logs
+*.log
