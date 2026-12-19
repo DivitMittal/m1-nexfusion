@@ -1,7 +1,7 @@
-<h1 align='center'>morphe-nexfusion</h1>
+<h1 align='center'>m1-nexfusion</h1>
 <div align='center'>
-  <p>NexFusion <code>.nxb</code> bundles for Morphe-patched apps, converted from <a href="https://github.com/hxreborn/morphe-patches">hxreborn/morphe-patches</a> by GitHub Actions.</p>
-  <a href='https://github.com/DivitMittal/morphe-nexfusion/blob/main/LICENSE'>
+  <p>One NexFusion source. <a href="https://github.com/hxreborn/morphe-patches">hxreborn/morphe-patches</a> is converted into a single <code>.nxb</code> and published the way <a href="https://github.com/a092devs/NexFusion-Extras">NexFusion Extras</a> publishes, so the manager can see a newer release.</p>
+  <a href='https://github.com/DivitMittal/m1-nexfusion/blob/main/LICENSE'>
     <img src='https://img.shields.io/static/v1.svg?style=for-the-badge&label=License&message=GPL-3.0&logo=unlicense'/>
   </a>
 </div>
@@ -9,139 +9,27 @@
 ______________________________________________________________________
 
 <div align='center'>
-  <a href="https://github.com/DivitMittal/morphe-nexfusion/actions/workflows/convert.yml">
-    <img src="https://github.com/DivitMittal/morphe-nexfusion/actions/workflows/convert.yml/badge.svg" alt="convert"/>
+  <a href="https://github.com/DivitMittal/m1-nexfusion/actions/workflows/convert.yml">
+    <img src="https://github.com/DivitMittal/m1-nexfusion/actions/workflows/convert.yml/badge.svg" alt="convert"/>
   </a>
-  <a href="https://github.com/DivitMittal/morphe-nexfusion/actions/workflows/flake-check.yml">
-    <img src="https://github.com/DivitMittal/morphe-nexfusion/actions/workflows/flake-check.yml/badge.svg" alt="nix-flake-check"/>
+  <a href="https://github.com/DivitMittal/m1-nexfusion/actions/workflows/flake-check.yml">
+    <img src="https://github.com/DivitMittal/m1-nexfusion/actions/workflows/flake-check.yml/badge.svg" alt="nix-flake-check"/>
   </a>
 </div>
 
 ______________________________________________________________________
 
-Started from [a092devs/morphe-to-nexfusion](https://github.com/a092devs/morphe-to-nexfusion). The rest of this README is upstream's.
+Add `DivitMittal/m1-nexfusion` as a source in NexFusion. The manager compares the latest release tag with the installed bundle's `versionName`. A tag is only an update when it is a plain version, newer than that `versionName`, and marked `<!-- compat-series: 3.6 -->`. Dated filenames and tags with a dash sort as older and are ignored.
+
+The bundle id stays `io.github.a092devs.nexfusion.bundle.m1`. The release tag, the asset (`m1-<version>.nxb`), and `versionName` are the same version. `versionCode` is that version's digits. Several Morphe targets go into that one bundle; the workflow input is `Name|package|version` per line.
+
+Started from [a092devs/morphe-to-nexfusion](https://github.com/a092devs/morphe-to-nexfusion). The converter, issue template, and optional OpenAI-compatible porter are still that tool. This repo only changes how the result is versioned and released.
 
 ## Development
 
 ```bash
-nix develop   # JDK 21, Kotlin LSP, nixd, APM agent context
+nix develop
 nix fmt
 nix flake check
 ./gradlew :converter:installDist
 ```
-
-Automatically convert **Morphe patch repositories** into installable **NexFusion `.nxb` bundles** using GitHub Actions — no local Android SDK, Gradle, or PC setup required.
-
----
-
-## Features
-
-- **100% Cloud-Built via GitHub Actions:** Clones the Morphe patch repo, converts patches to NexFusion DSL, compiles the Android bundle, and publishes a `.nxb` GitHub Release automatically.
-- **Auto-Detection:** Automatically extracts the target app name (`Compatibility`), patch version (`gradle.properties`), and supported target app versions from the upstream Morphe repository.
-- **Issue-Driven Workflow:** Open an issue using the built-in **Patch Conversion Request** template, and the workflow auto-titles the issue, builds the bundle, publishes the release, comments with the download link, and closes the issue.
-- **Optional OpenAI-Compatible AI Porting:** Bring your own OpenAI-compatible API key (OpenAI, OpenRouter, Groq, NVIDIA NIM, Cloudflare Workers AI, etc.) in GitHub Secrets to automatically port complex bytecode/extension patches and self-heal compile errors.
-
----
-
-## Quick Start (Fork & Build Your Own Bundles)
-
-### 1. Fork (or Make a Private Copy)
-
-- **Public Fork (easiest):** Click **Fork** at the top-right of this repository (`a092devs/morphe-to-nexfusion`) to create your own copy.
-- **Private Repository (for personal use):** GitHub does not allow private forks of public repos directly, so if you want your bundles, issues, and releases to stay **private**:
-  1. Create a new **Private** repository on GitHub (e.g., `my-morphe-to-nexfusion`).
-  2. Click **Import code** (or push a mirror clone of this repo into your private repo):
-     ```bash
-     git clone --bare https://github.com/a092devs/morphe-to-nexfusion.git
-     cd morphe-to-nexfusion.git
-     git push --mirror https://github.com/<your-username>/my-morphe-to-nexfusion.git
-     ```
-
-### 2. Enable GitHub Actions & Permissions
-
-1. Open your repository's **Actions** tab and click **I understand my workflows, go ahead and enable them** (if prompted).
-2. Go to **Settings → Actions → General → Workflow permissions**.
-3. Select **Read and write permissions** and click **Save**.
-   > This is required so the workflow can create GitHub Releases, upload `.nxb` files, and update/close conversion issues.
-
-### 3. (Optional) Add OpenAI-Compatible AI Credentials
-
-Deterministic patches (simple hooks, composables, early returns) convert **without** any API key.
-To also port complex Morphe patches using AI, add your own OpenAI-compatible credentials under **Settings → Secrets and variables → Actions → New repository secret**:
-
-| Secret | Required | Description |
-|--------|----------|-------------|
-| `OPENAI_API_KEY` | Optional | Your API key for any OpenAI-compatible provider (or comma-separated keys in `OPENAI_API_KEYS`). |
-| `OPENAI_BASE_URL` | Optional | Base URL of your provider (defaults to `https://api.openai.com/v1`). |
-| `OPENAI_MODEL` | Optional | Model ID to use (defaults to `gpt-4o`, then `gpt-4o-mini`; or comma-separated models in `OPENAI_MODELS`). |
-
-#### Example OpenAI-Compatible Configurations
-
-- **OpenAI:**
-  - `OPENAI_API_KEY`: `sk-...`
-  - `OPENAI_BASE_URL`: *(leave unset)*
-  - `OPENAI_MODEL`: `gpt-4o`
-- **OpenRouter:**
-  - `OPENAI_API_KEY`: `sk-or-...`
-  - `OPENAI_BASE_URL`: `https://openrouter.ai/api/v1`
-  - `OPENAI_MODEL`: `qwen/qwen-2.5-coder-32b-instruct`
-- **Groq:**
-  - `OPENAI_API_KEY`: `gsk_...`
-  - `OPENAI_BASE_URL`: `https://api.groq.com/openai/v1`
-  - `OPENAI_MODEL`: `llama-3.3-70b-versatile`
-- **NVIDIA NIM:**
-  - `OPENAI_API_KEY`: `nvapi-...`
-  - `OPENAI_BASE_URL`: `https://integrate.api.nvidia.com/v1`
-  - `OPENAI_MODEL`: `qwen/qwen3-coder-480b-a35b-instruct`
-
-*(The converter also optionally recognizes `NVIDIA_NIM_API_KEY`, `OPENCODE_API_KEY`, and `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` if you prefer provider-specific secrets.)*
-
----
-
-## How to Create a `.nxb` Bundle
-
-### Option A: Using the Issue Template (Recommended)
-
-1. Go to your repository's **Issues** tab and click **New issue**.
-2. Select **Patch Conversion Request** (`Get started`).
-3. Fill out the form:
-   - **Morphe Patch Repository URL** *(required)*: GitHub URL of the Morphe patches repo (e.g., `https://github.com/MorpheApp/morphe-patches`).
-   - **Target App Package Name** *(required)*: Android package name (e.g., `com.google.android.apps.youtube.music`).
-   - **Target App Name** *(optional)*: Leave blank to auto-detect from the Morphe repo.
-   - **Morphe Patch Version** *(optional)*: Leave blank to auto-detect from `gradle.properties`.
-   - **Target App Versions** *(optional)*: Leave blank to auto-detect supported versions from the Morphe repo.
-   - **App Icon Color (0xRRGGBB)** *(optional)*: Accent color for the app card in NexFusion.
-4. **Leave the issue title as-is** (`[Convert] New Patch Request`) and click **Submit new issue**.
-5. The workflow will automatically:
-   - Check for duplicate requests for the same package name.
-   - Rename the issue title dynamically with the detected app name and version.
-   - Build the `.nxb` bundle and publish a **GitHub Release**.
-   - Comment on the issue with the direct `.nxb` download link and close the issue.
-
-### Option B: Manual Trigger (`workflow_dispatch`)
-
-1. Go to **Actions → Convert Morphe Patches to .nxb Bundle**.
-2. Click **Run workflow**, enter the patch repo URL, app name, and package name, and click **Run workflow**.
-3. Download the `.nxb` from the **Releases** page (or workflow **Artifacts**).
-
----
-
-## Installing the Bundle in NexFusion
-
-1. Download the `.nxb` file from the **Releases** page (or the link commented on your issue).
-2. Open **NexFusion Manager → Bundles → Import**.
-3. Select the downloaded `.nxb` file.
-4. Enable your desired patches and patch the target app.
-
----
-
-## Security & Privacy
-
-- This repository contains **zero hardcoded API keys or credentials**.
-- All AI secrets live in your own repository's **GitHub Actions Secrets** (`${{ secrets.* }}`) and are never exposed in logs or bundles.
-
----
-
-## License
-
-See [LICENSE](LICENSE) for details.
