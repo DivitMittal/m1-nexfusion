@@ -14,7 +14,7 @@ cd morphe-to-nexfusion
 ### Converter Pipeline
 
 ```
-MorphePatch (Kotlin DSL) 
+MorphePatch (Kotlin DSL)
     │
     ▼
 MorpheParser.parseDirectory()

@@ -1,0 +1,25 @@
+name: morphe-nexfusion
+version: 1.0.0
+description: Kotlin converter and GitHub Actions pipeline that turns Morphe patch bundles into NexFusion .nxb bundles
+author: DivitMittal
+target:
+  - claude
+  - codex
+  - opencode
+type: instructions
+
+dependencies:
+  mcp:
+    - name: serena
+      registry: false
+      transport: stdio
+      command: uvx
+      args:
+        - --from
+        - git+https://github.com/oraios/serena
+        - serena
+        - start-mcp-server
+        - --context
+        - claude-code
+        - --project
+        - .
