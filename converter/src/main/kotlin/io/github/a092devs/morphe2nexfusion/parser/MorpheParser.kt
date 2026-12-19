@@ -12,7 +12,7 @@ import java.util.regex.Pattern
 class MorpheParser {
 
     private val patchDeclPattern = Pattern.compile(
-        """val\s+(\w+)\s*=\s*(?:bytecodePatch|resourcePatch|patch)\s*\("""
+        """val\s+(\w+)\s*(?::\s*[^=]+?)?\s*=\s*(?:bytecodePatch|resourcePatch|patch)\s*\("""
     )
     private val nameArgPattern = Pattern.compile("""name\s*=\s*"([^"]+)"""")
     private val descArgPattern = Pattern.compile("""description\s*=\s*"([^"]+)"""")
