@@ -23,7 +23,7 @@ Add `DivitMittal/m1-nexfusion` as a source in NexFusion. The manager compares th
 
 The bundle id stays `io.github.a092devs.nexfusion.bundle.m1`. The release tag, the asset (`m1-<version>.nxb`), and `versionName` are the same version. `versionCode` is that version's digits. Several Morphe targets go into that one bundle; the workflow input is `Name|package|version` per line.
 
-Started from [a092devs/morphe-to-nexfusion](https://github.com/a092devs/morphe-to-nexfusion). The converter, issue template, and optional OpenAI-compatible porter are still that tool. This repo only changes how the result is versioned and released.
+Started from [a092devs/morphe-to-nexfusion](https://github.com/a092devs/morphe-to-nexfusion). The converter and the optional OpenAI-compatible porter are still that tool. This repo changes how the result is versioned and released, and runs only by hand: `convert.yml` takes a `patch_ref` (tag or commit of the patch repo) and publishes `m1-<version>.nxb` with an `m1-<version>.nxb.sha256` beside it.
 
 ## Development
 

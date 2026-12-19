@@ -20,7 +20,10 @@ It started as a copy of a092devs/morphe-to-nexfusion.
   complex patches through an OpenAI-compatible API), `generator/` writes the
   bundle sources and `builder/` packs the `.nxb`.
 - `.github/workflows/convert.yml` is hand-written and runs the whole pipeline
-  (workflow_dispatch or a conversion issue).
+  on workflow_dispatch only, from a pinned `patch_ref`. Inputs reach shell
+  steps through `env:` only, and actions are pinned by commit SHA; keep it so.
+- Releases are tagged with the plain bundle version and carry `m1-<version>.nxb`
+  plus its `.sha256`, so NexFusion can use this repo as a patch source.
 - `flake.nix` uses flake-parts and import-tree; flake modules live under
   `flake/`. `flake-check.yml` and `flake-lock-update.yml` are generated from
   `flake/actions/` by actions.nix; don't edit them by hand.
