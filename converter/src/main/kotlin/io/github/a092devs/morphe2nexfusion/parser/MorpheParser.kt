@@ -117,6 +117,15 @@ class MorpheParser {
         "com.google.android.apps.photos" to "photos",
         "com.twitter.android" to "twitter",
         "org.videolan.vlc" to "vlc",
+        "com.bereal.ft" to "bereal",
+        "com.microsoft.office.outlook" to "outlook",
+        "ai.perplexity.app.android" to "perplexity",
+        "com.alibaba.aliexpresshd" to "aliexpress",
+        "com.tradingview.tradingviewapp" to "tradingview",
+        "com.kick.mobile" to "kick",
+        "com.duolingo" to "duolingo",
+        "proton.android.pass" to "protonpass",
+        "proton.android.pass.fdroid" to "protonpass",
     )
 
     private fun findPatchFiles(rootDir: File, targetPackage: String): List<File> {
@@ -126,7 +135,12 @@ class MorpheParser {
 
         // 1. Check any subdirectory whose Compatibility.kt / Constants.kt (or any .kt file) declares targetPackage
         val matchedAppDirs = patchesDir.walkTopDown()
-            .filter { it.isFile && it.extension == "kt" && it.readText().contains("\"$targetPackage\"") }
+            .filter {
+                it.isFile && it.extension == "kt" &&
+                    // A shared compatibility registry lists every app; it is not that app's patch directory.
+                    !it.invariantSeparatorsPath.contains("/shared/") &&
+                    it.readText().contains("\"$targetPackage\"")
+            }
             .mapNotNull { file ->
                 val parent = file.parentFile ?: return@mapNotNull null
                 if (parent.name in setOf("shared", "common", "misc")) parent.parentFile ?: parent else parent
@@ -146,7 +160,7 @@ class MorpheParser {
         // 2. Fallback to known package aliases across any root package (app/morphe/patches/<alias>, app/template/patches/<alias>, etc.)
         val alias = packageDirAliases[targetPackage]
         val pkgLeaf = targetPackage.substringAfterLast('.')
-        val dirNames = listOfNotNull(alias, pkgLeaf).distinct()
+        val dirNames = listOfNotNull(alias).ifEmpty { listOf(pkgLeaf) }.distinct()
         patchesDir.walkTopDown()
             .filter { it.isDirectory && it.name.lowercase() in dirNames }
             .forEach { dir ->
