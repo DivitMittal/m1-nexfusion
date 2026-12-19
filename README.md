@@ -1,4 +1,34 @@
-# morphe-to-nexfusion
+<h1 align='center'>morphe-nexfusion</h1>
+<div align='center'>
+  <p>NexFusion <code>.nxb</code> bundles for Morphe-patched apps, converted from <a href="https://github.com/hxreborn/morphe-patches">hxreborn/morphe-patches</a> by GitHub Actions.</p>
+  <a href='https://github.com/DivitMittal/morphe-nexfusion/blob/main/LICENSE'>
+    <img src='https://img.shields.io/static/v1.svg?style=for-the-badge&label=License&message=GPL-3.0&logo=unlicense'/>
+  </a>
+</div>
+
+______________________________________________________________________
+
+<div align='center'>
+  <a href="https://github.com/DivitMittal/morphe-nexfusion/actions/workflows/convert.yml">
+    <img src="https://github.com/DivitMittal/morphe-nexfusion/actions/workflows/convert.yml/badge.svg" alt="convert"/>
+  </a>
+  <a href="https://github.com/DivitMittal/morphe-nexfusion/actions/workflows/flake-check.yml">
+    <img src="https://github.com/DivitMittal/morphe-nexfusion/actions/workflows/flake-check.yml/badge.svg" alt="nix-flake-check"/>
+  </a>
+</div>
+
+______________________________________________________________________
+
+Started from [a092devs/morphe-to-nexfusion](https://github.com/a092devs/morphe-to-nexfusion). The rest of this README is upstream's.
+
+## Development
+
+```bash
+nix develop   # JDK 21, Kotlin LSP, nixd, APM agent context
+nix fmt
+nix flake check
+./gradlew :converter:installDist
+```
 
 Automatically convert **Morphe patch repositories** into installable **NexFusion `.nxb` bundles** using GitHub Actions — no local Android SDK, Gradle, or PC setup required.
 
