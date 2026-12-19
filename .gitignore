@@ -30,3 +30,30 @@ local.properties
 
 # Logs
 *.log
+
+## nix builds & caching
+.direnv
+result
+result-*
+
+## git pre-commit hooks (handled via cachix/git-hooks)
+.pre-commit-config.yaml
+
+## Agent Tools
+.serena/
+.omo/
+
+## APM - generated; do not edit directly
+apm_modules/
+.apm-local/
+.codex/
+.claude/
+.opencode/
+.mcp.json
+opencode.json
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+
+## git worktrees kept inside the project directory
+.worktrees/

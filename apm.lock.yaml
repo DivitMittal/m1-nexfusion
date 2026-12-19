@@ -1,0 +1,72 @@
+lockfile_version: '4'
+apm_version: 1.0.0
+manifest_targets:
+- claude
+- codex
+- opencode
+dependencies: []
+deployments:
+- kind: project-relative
+  target: claude
+  value: .claude/rules/project-knowledge.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:430aa054b54b7865b53f38cb78d5195d7ca5b27f4ad1a15b33376b1221a3a600
+- kind: uri
+  target: mcp
+  value: serena
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:304054100bc1b79e32253501a15a23c748f0be880d7808220992ffeed8c41b27
+- kind: uri
+  target: mcp
+  value: serena
+  runtime: codex
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:a06b0b96d167959c3cdb013de85345d1612e688ee4e1ca6b0bf254b9c05c1fad
+- kind: uri
+  target: mcp
+  value: serena
+  runtime: opencode
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:64159be0f4b89fb3e863623df2ae12ca5c3da6ab9d768d84de648801a517cd92
+mcp_servers:
+- serena
+mcp_configs:
+  serena:
+    name: serena
+    transport: stdio
+    args:
+    - --from
+    - git+https://github.com/oraios/serena
+    - serena
+    - start-mcp-server
+    - --context
+    - claude-code
+    - --project
+    - .
+    registry: false
+    command: uvx
+mcp_target_servers:
+  claude:
+  - serena
+  codex:
+  - serena
+  opencode:
+  - serena
+local_deployed_files:
+- .claude/rules/project-knowledge.md
+local_deployed_file_hashes:
+  .claude/rules/project-knowledge.md: sha256:430aa054b54b7865b53f38cb78d5195d7ca5b27f4ad1a15b33376b1221a3a600
