@@ -373,12 +373,19 @@ jobs:
             echo "body=" >> $GITHUB_OUTPUT
           fi
 
+      - name: Rename asset to Extras-style versioned filename
+        run: |
+          ver="${{ needs.convert.outputs.patch_version }}"
+          src=$(ls "${{ runner.temp }}/release/"*.nxb | head -n1)
+          mv "$src" "${{ runner.temp }}/release/m1-${ver}.nxb"
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ needs.convert.outputs.bundle_name }}
-          name: ${{ needs.convert.outputs.bundle_name }}
+          tag_name: ${{ needs.convert.outputs.patch_version }}
+          name: ${{ needs.convert.outputs.patch_version }}
           body: |
+            <!-- compat-series: 3.6 -->
             ## NexFusion Bundle: ${{ needs.convert.outputs.app_name }}
 
             **Converted from:** ${{ needs.validate.outputs.patch_repo_url }}
