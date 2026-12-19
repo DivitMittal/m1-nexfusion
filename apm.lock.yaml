@@ -14,7 +14,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:430aa054b54b7865b53f38cb78d5195d7ca5b27f4ad1a15b33376b1221a3a600
+  content_hash: sha256:a894593bb17fd7055cad79d13c6ca35f3c6a6e0b3b3707e72d2924687ad211ec
 - kind: uri
   target: mcp
   value: serena
@@ -69,4 +69,4 @@ mcp_target_servers:
 local_deployed_files:
 - .claude/rules/project-knowledge.md
 local_deployed_file_hashes:
-  .claude/rules/project-knowledge.md: sha256:430aa054b54b7865b53f38cb78d5195d7ca5b27f4ad1a15b33376b1221a3a600
+  .claude/rules/project-knowledge.md: sha256:a894593bb17fd7055cad79d13c6ca35f3c6a6e0b3b3707e72d2924687ad211ec
