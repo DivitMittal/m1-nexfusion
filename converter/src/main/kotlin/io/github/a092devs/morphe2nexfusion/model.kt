@@ -2,6 +2,12 @@ package io.github.a092devs.morphe2nexfusion.model
 
 import java.io.File
 
+data class AppBundle(
+    val appName: String,
+    val packageName: String,
+    val targetVersions: List<String> = emptyList(),
+)
+
 data class ConversionConfig(
     val inputDir: File,
     val outputDir: File,
@@ -12,6 +18,8 @@ data class ConversionConfig(
     val experimentalVersions: Set<String> = emptySet(),
     val appIconColor: Int? = null,
     val bundleName: String,
+    /** When non-empty, one .nxb lists every app. */
+    val apps: List<AppBundle> = emptyList(),
 )
 
 data class ConversionResult(
@@ -80,6 +88,7 @@ data class NexFusionPatch(
     val imports: List<String> = emptyList(),
     val hasRuntimeHook: Boolean = false,
     val aiPorted: Boolean = false,
+    val targetPackage: String = "",
 )
 
 /** App target version info */

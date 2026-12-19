@@ -15,28 +15,35 @@ class MorpheToNexFusionConverter(private val config: ConversionConfig) {
 
     fun convert(): ConversionResult {
         println("📥 Parsing Morphe patches...")
-        val morphePatches = parser.parseDirectory(config.inputDir, config.packageName)
-        println("  Found ${morphePatches.size} patches")
-
-        if (morphePatches.isEmpty()) {
+        val specs = config.apps.ifEmpty {
+            listOf(io.github.a092devs.morphe2nexfusion.model.AppBundle(config.appName, config.packageName, config.targetVersions))
+        }
+        val morphePatches = mutableListOf<io.github.a092devs.morphe2nexfusion.model.MorphePatch>()
+        val resolvedApps = mutableListOf<io.github.a092devs.morphe2nexfusion.model.AppBundle>()
+        val missing = mutableListOf<String>()
+        val upstreamExperimental = mutableSetOf<String>()
+        for (spec in specs) {
+            val found = parser.parseDirectory(config.inputDir, spec.packageName)
+            println("  ${spec.appName} (${spec.packageName}): ${found.size} patches")
+            if (found.isEmpty()) {
+                missing += spec.packageName
+                continue
+            }
+            morphePatches += found
+            upstreamExperimental += parser.extractExperimentalTargetVersions(config.inputDir, spec.packageName)
+            val versions = spec.targetVersions.ifEmpty { parser.extractTargetVersions(config.inputDir, spec.packageName) }
+            resolvedApps += spec.copy(targetVersions = versions)
+        }
+        if (missing.isNotEmpty()) {
             return ConversionResult(
                 success = false,
-                errors = listOf("No patches found for package: ${config.packageName}")
+                errors = missing.map { "No patches found for package: $it" },
             )
         }
-
-        val upstreamExperimental = parser.extractExperimentalTargetVersions(config.inputDir, config.packageName)
-        val effectiveConfig = if (config.targetVersions.isEmpty()) {
-            val detected = parser.extractTargetVersions(config.inputDir, config.packageName)
-            if (detected.isNotEmpty()) {
-                println("  Auto-detected target versions: ${detected.joinToString(", ")}")
-                config.copy(targetVersions = detected, experimentalVersions = upstreamExperimental)
-            } else {
-                config.copy(experimentalVersions = upstreamExperimental)
-            }
-        } else {
-            config.copy(experimentalVersions = upstreamExperimental)
-        }
+        val effectiveConfig = config.copy(
+            apps = resolvedApps,
+            experimentalVersions = upstreamExperimental,
+        )
 
         println("🔄 Converting to NexFusion format...")
         val basePatches = generator.convert(morphePatches)

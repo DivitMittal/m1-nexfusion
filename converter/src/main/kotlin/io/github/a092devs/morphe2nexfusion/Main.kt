@@ -16,6 +16,7 @@ data class CliArgs(
     val targets: String = "",
     val iconColor: String = "",
     val bundleName: String = "",
+    val appsFile: String = "",
 )
 
 private fun parseArgs(args: Array<String>): CliArgs {
@@ -27,6 +28,7 @@ private fun parseArgs(args: Array<String>): CliArgs {
     var targets = ""
     var iconColor = ""
     var bundleName = ""
+    var appsFile = ""
 
     var i = 0
     while (i < args.size) {
@@ -45,6 +47,7 @@ private fun parseArgs(args: Array<String>): CliArgs {
             "--targets" -> targets = nextVal()
             "--icon-color" -> iconColor = nextVal()
             "--bundle-name" -> bundleName = nextVal()
+            "--apps-file" -> appsFile = nextVal()
             "-h", "--help" -> {
                 println("Usage: converter -i <inputDir> -o <outputDir> [-a <appName>] [-p <packageName>] [-v <version>] [--targets <v1,v2>] [--icon-color <0xRRGGBB>] [--bundle-name <name>]")
                 exitProcess(0)
@@ -65,6 +68,7 @@ private fun parseArgs(args: Array<String>): CliArgs {
         targets = targets,
         iconColor = iconColor,
         bundleName = bundleName,
+        appsFile = appsFile,
     )
 }
 
@@ -85,7 +89,19 @@ fun main(args: Array<String>) {
         targetVersions = cliArgs.targets.split(",").map { it.trim() }.filter { it.isNotEmpty() },
         appIconColor = cliArgs.iconColor.takeIf { it.isNotBlank() }?.let { Integer.parseInt(it.replace("0x", "").replace("#", ""), 16) },
         bundleName = cliArgs.bundleName.takeIf { it.isNotBlank() } ?:
-            "nexfusion-${cliArgs.app.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')}-${cliArgs.version}-${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"))}"
+            "nexfusion-${cliArgs.app.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')}-${cliArgs.version}-${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"))}",
+        apps = if (cliArgs.appsFile.isBlank()) emptyList() else File(cliArgs.appsFile).readLines()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") }
+            .map { line ->
+                val parts = line.split("|")
+                require(parts.size >= 2) { "Bad apps line: $line" }
+                io.github.a092devs.morphe2nexfusion.model.AppBundle(
+                    appName = parts[0].trim(),
+                    packageName = parts[1].trim(),
+                    targetVersions = parts.getOrNull(2)?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty(),
+                )
+            },
     )
 
     println("Morphe -> NexFusion Converter")

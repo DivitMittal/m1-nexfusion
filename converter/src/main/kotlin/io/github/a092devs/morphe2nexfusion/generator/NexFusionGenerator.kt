@@ -157,6 +157,7 @@ class NexFusionGenerator {
             imports = imports.toList().sorted(),
             hasRuntimeHook = hasHook,
             aiPorted = false,
+            targetPackage = morphe.packageName,
         )
     }
 

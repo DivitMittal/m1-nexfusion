@@ -228,12 +228,27 @@ class BundleBuilder(private val config: ConversionConfig) {
         """.trimIndent())
 
         val patchImports = patches.joinToString("\n") { "import $packageName.patches.${it.name}" }
-        val patchArray = patches.joinToString(",\n                ") { it.name }
-
-        val targets = config.targetVersions.map { version ->
-            val isExp = version in config.experimentalVersions
-            "AppTarget(\"$version\", experimental = $isExp)"
-        }.joinToString(",\n                ")
+        val specs = config.apps.ifEmpty {
+            listOf(io.github.a092devs.morphe2nexfusion.model.AppBundle(config.appName, config.packageName, config.targetVersions))
+        }
+        val appBlocks = specs.joinToString(",\n                    ") { app ->
+            val names = patches.filter { it.targetPackage == app.packageName }.joinToString(",\n                            ") { it.name }
+            val targets = app.targetVersions.joinToString(",\n                            ") { version ->
+                val isExp = version in config.experimentalVersions
+                "AppTarget(\"$version\", experimental = $isExp)"
+            }
+            """
+                    AppPatchInfo(
+                        appName = "${app.appName}",
+                        packageName = "${app.packageName}",
+                        patches = arrayOf(
+                            $names
+                        ),
+                        targets = listOf(
+                            $targets
+                        ),
+                    )""".trimIndent()
+        }
 
         File(srcDir, "BundleEntry.kt").writeText("""
             package $packageName
@@ -245,16 +260,7 @@ class BundleBuilder(private val config: ConversionConfig) {
 
             class BundleEntry : PatchBundle {
                 override val apps: List<AppPatchInfo> = listOf(
-                    AppPatchInfo(
-                        appName = "${config.appName}",
-                        packageName = "${config.packageName}",
-                        patches = arrayOf(
-                            $patchArray
-                        ),
-                        targets = listOf(
-                            $targets
-                        ),
-                    )
+                    $appBlocks
                 )
             }
         """.trimIndent())
