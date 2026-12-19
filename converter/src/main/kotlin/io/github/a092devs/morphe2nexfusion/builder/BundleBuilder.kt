@@ -14,9 +14,15 @@ class BundleBuilder(private val config: ConversionConfig) {
         private set
 
     private fun safePackageSuffix(): String {
+        // Keep one id across releases, the way NexFusion Extras stays
+        // io.github.a092devs.nexfusion.extras while only versionCode changes.
+        if (config.apps.size > 1 || config.bundleName.contains("m1", ignoreCase = true)) return "m1"
         val cleaned = config.bundleName.lowercase().replace(Regex("[^a-z0-9]"), "")
         return if (cleaned.isEmpty() || cleaned[0].isDigit()) "b$cleaned" else cleaned
     }
+
+    private fun versionCode(): Int =
+        config.patchVersion.filter { it.isDigit() }.toIntOrNull()?.takeIf { it > 0 } ?: 1
 
     fun build(patches: List<NexFusionPatch>): ConversionResult {
         val bundleDir = File(config.outputDir, config.bundleName)
@@ -147,7 +153,7 @@ class BundleBuilder(private val config: ConversionConfig) {
 
                 defaultConfig {
                     applicationId = "$pkg"
-                    versionCode = 1
+                    versionCode = ${versionCode()}
                     versionName = "${config.patchVersion}"
                 }
 
