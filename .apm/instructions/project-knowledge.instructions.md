@@ -1,7 +1,6 @@
----
-description: Project knowledge for morphe-nexfusion
-applyTo: "**"
----
+______________________________________________________________________
+
+## description: Project knowledge for morphe-nexfusion applyTo: "\*\*"
 
 # Project Knowledge
 
@@ -19,14 +18,15 @@ It started as a copy of a092devs/morphe-to-nexfusion.
   patches, `converter/` maps them to the NexFusion DSL (`AiPorter.kt` ports
   complex patches through an OpenAI-compatible API), `generator/` writes the
   bundle sources and `builder/` packs the `.nxb`.
-- `.github/workflows/convert.yml` is hand-written and runs the whole pipeline
-  on workflow_dispatch only, from a pinned `patch_ref`. Inputs reach shell
-  steps through `env:` only, and actions are pinned by commit SHA; keep it so.
+- `.github/workflows/convert.yml` runs the whole pipeline on workflow_dispatch
+  only, from a pinned `patch_ref`. Inputs reach shell steps through `env:`
+  only, and actions are pinned by commit SHA; keep it so.
 - Releases are tagged with the plain bundle version and carry `m1-<version>.nxb`
   plus its `.sha256`, so NexFusion can use this repo as a patch source.
 - `flake.nix` uses flake-parts and import-tree; flake modules live under
-  `flake/`. `flake-check.yml` and `flake-lock-update.yml` are generated from
-  `flake/actions/` by actions.nix; don't edit them by hand.
+  `flake/`. All GitHub workflows (`convert.yml`, `flake-check.yml`,
+  `flake-lock-update.yml`) are generated from `flake/actions/` by actions.nix;
+  don't edit them by hand.
 
 ## Common Commands
 
