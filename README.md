@@ -1,7 +1,7 @@
-<h1 align='center'>m1-nexfusion</h1>
+<h1 align='center'>morphe-nexfusion</h1>
 <div align='center'>
   <p>One NexFusion source. <a href="https://github.com/hxreborn/morphe-patches">hxreborn/morphe-patches</a> is converted into a single <code>.nxb</code> and published the way <a href="https://github.com/a092devs/NexFusion-Extras">NexFusion Extras</a> publishes, so the manager can see a newer release.</p>
-  <a href='https://github.com/DivitMittal/m1-nexfusion/blob/main/LICENSE'>
+  <a href='https://github.com/DivitMittal/morphe-nexfusion/blob/main/LICENSE'>
     <img src='https://img.shields.io/static/v1.svg?style=for-the-badge&label=License&message=GPL-3.0&logo=unlicense'/>
   </a>
 </div>
@@ -9,17 +9,17 @@
 ______________________________________________________________________
 
 <div align='center'>
-  <a href="https://github.com/DivitMittal/m1-nexfusion/actions/workflows/convert.yml">
-    <img src="https://github.com/DivitMittal/m1-nexfusion/actions/workflows/convert.yml/badge.svg" alt="convert"/>
+  <a href="https://github.com/DivitMittal/morphe-nexfusion/actions/workflows/convert.yml">
+    <img src="https://github.com/DivitMittal/morphe-nexfusion/actions/workflows/convert.yml/badge.svg" alt="convert"/>
   </a>
-  <a href="https://github.com/DivitMittal/m1-nexfusion/actions/workflows/flake-check.yml">
-    <img src="https://github.com/DivitMittal/m1-nexfusion/actions/workflows/flake-check.yml/badge.svg" alt="nix-flake-check"/>
+  <a href="https://github.com/DivitMittal/morphe-nexfusion/actions/workflows/flake-check.yml">
+    <img src="https://github.com/DivitMittal/morphe-nexfusion/actions/workflows/flake-check.yml/badge.svg" alt="nix-flake-check"/>
   </a>
 </div>
 
 ______________________________________________________________________
 
-Add `DivitMittal/m1-nexfusion` as a source in NexFusion. The manager compares the latest release tag with the installed bundle's `versionName`. A tag is only an update when it is a plain version, newer than that `versionName`, and marked `<!-- compat-series: 3.6 -->`. Dated filenames and tags with a dash sort as older and are ignored.
+Add `DivitMittal/morphe-nexfusion` as a source in NexFusion. The manager compares the latest release tag with the installed bundle's `versionName`. A tag is only an update when it is a plain version, newer than that `versionName`, and marked `<!-- compat-series: 3.6 -->`. Dated filenames and tags with a dash sort as older and are ignored.
 
 The bundle id stays `io.github.a092devs.nexfusion.bundle.m1`. The release tag, the asset (`m1-<version>.nxb`), and `versionName` are the same version. `versionCode` is that version's digits. Several Morphe targets go into that one bundle; the workflow input is `Name|package|version` per line.
 
