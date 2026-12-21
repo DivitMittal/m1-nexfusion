@@ -19,7 +19,7 @@ ______________________________________________________________________
 
 ______________________________________________________________________
 
-Add `DivitMittal/morphe-nexfusion` as a source in NexFusion. The manager compares the latest release tag with the installed bundle's `versionName`. A tag is only an update when it is a plain version, newer than that `versionName`, and marked `<!-- compat-series: 3.6 -->`. Dated filenames and tags with a dash sort as older and are ignored.
+Add `DivitMittal/morphe-nexfusion` as a source in NexFusion. The manager compares the latest release tag with the installed bundle's `versionName`. A tag is only an update when it is a plain version newer than that `versionName`. `compat-series` in the notes is checked against the manager's own `major.minor` (5.1 on the current app), not the bundle series, so a `3.6` marker makes the release invisible and an older dashed tag gets picked instead.
 
 The bundle id stays `io.github.a092devs.nexfusion.bundle.m1`. The release tag, the asset (`m1-<version>.nxb`), and `versionName` are the same version. `versionCode` is that version's digits. Several Morphe targets go into that one bundle; the workflow input is `Name|package|version` per line.
 

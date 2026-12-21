@@ -182,7 +182,6 @@ jobs:
         (cd "$DIR" && sha256sum "$asset" > "$asset.sha256")
         sum=$(cut -d' ' -f1 "$DIR/$asset.sha256")
         {
-          echo "<!-- compat-series: 3.6 -->"
           echo "## NexFusion Bundle: $APP_NAME"
           echo
           echo "**Converted from:** $PATCH_REPO_URL at \`$PATCH_REF\` (\`$PATCH_COMMIT\`)"
