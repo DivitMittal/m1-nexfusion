@@ -21,7 +21,7 @@ ______________________________________________________________________
 
 Add `DivitMittal/morphe-nexfusion` as a source in NexFusion. The manager compares the latest release tag with the installed bundle's `versionName`. A tag is only an update when it is a plain version newer than that `versionName`. `compat-series` in the notes is checked against the manager's own `major.minor` (5.1 on the current app), not the bundle series, so a `3.6` marker makes the release invisible and an older dashed tag gets picked instead.
 
-The bundle id stays `io.github.a092devs.nexfusion.bundle.m1`. The release tag, the asset (`m1-<version>.nxb`), and `versionName` are the same version. `versionCode` is that version's digits. Several Morphe targets go into that one bundle; the workflow input is `Name|package|version` per line.
+The bundle id stays `io.github.a092devs.nexfusion.bundle.m1`. The release tag, the asset (`m1-<version>.nxb`), and `versionName` are the same version. `versionCode` is that version's digits. Several Morphe targets go into that one bundle; the workflow input is `Name|package|version` per line. The same release also carries `spotify-<version>.nxb`, converted from [spicetify/morphe-patches](https://github.com/spicetify/morphe-patches) for Spotify 9.2.4.2644.
 
 Started from [a092devs/morphe-to-nexfusion](https://github.com/a092devs/morphe-to-nexfusion). The converter and the optional OpenAI-compatible porter are still that tool. This repo changes how the result is versioned and released, and runs only by hand: `convert.yml` takes a `patch_ref` (tag or commit of the patch repo) and publishes `m1-<version>.nxb` with an `m1-<version>.nxb.sha256` beside it.
 
