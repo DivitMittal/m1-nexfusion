@@ -33,3 +33,7 @@ nix fmt
 nix flake check
 ./gradlew :converter:installDist
 ```
+
+## License
+
+GPL-3.0-or-later: see [LICENSE](LICENSE), and [NOTICE](NOTICE) for the upstream copyright and the projects this includes code from.
